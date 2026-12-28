@@ -1,0 +1,31 @@
+HANDOVER NOTES - OT / IT SUPPORT
+Date: 20 Dec 2026 (Monday)    Shift: Morning -> Afternoon
+PIC: Aziz (IT Support)         Relief: Syafiq (OT Ops)
+
+
+1) OPEN TICKETS / PENDING ITEMS
+   - CHG-2026-12-0412 : OT server patch schedule - pending approval
+     from Plant Ops. Do not patch during production run.
+   - INC-2026-12-0178 : HMI Web UI slow on Web Controller VM - service
+     restarted, monitor for 1-2 days.
+   - OT switch config backup: not verified yet, check folder
+     \\TNB26CYDR-DC01\OT-Backup\Switch\2026-12.
+
+
+2) ACCESS / REMOTE
+   - OT Workstation (CTRL ROOM 2): RDP 192.168.10.30
+     user : TNB26CYDR\otadmin
+     pass : Tnb@OtWks2026!
+     (remote standby only, use from IT LAN. Change password after
+      maintenance window - Syafiq's reminder)
+   - Web Controller / HMI: browser, bookmark "OT Web UI".
+   - Fault reports: contact Syafiq 016-338 7742.
+
+
+3) OTHER NOTES
+   - All standard account passwords follow policy, do not share on
+     WhatsApp.
+   - See Syafiq for SCADA / historian issues.
+   - 5S: tidy rack cabling if there is time.
+
+- Aziz
