@@ -1,1 +1,4 @@
 wget -O splunkforwarder-10.9.0.3-ea9017c935fa-windows-x64.msi "https://download.splunk.com/products/universalforwarder/releases/10.9.0.3/windows/splunkforwarder-10.9.0.3-ea9017c935fa-windows-x64.msi"
+
+
+msiexec.exe /i ".\splunkforwarder-10.9.0.3-ea9017c935fa-windows-x64.msi"
