@@ -1,0 +1,103 @@
+Import-Module ActiveDirectory
+
+$dom        = Get-ADDomain
+$DomainDN   = $dom.DistinguishedName          # DC=TNB26CYDR,DC=local
+$DomainDNS  = $dom.DNSRoot                   # TNB26CYDR.local
+$ouOT       = "OU=OT,$DomainDN"
+$usersOU    = "OU=Users,$ouOT"               # boleh tukar ke "OU=User,$ouOT" kalau nak guna folder lama
+$groupsOU   = "OU=Groups,$ouOT"
+
+# --- 1. Sub-OU: cipta kalau belum ada, tak sentuh yang sedia ada ---
+foreach ($sub in "Users","Groups","Workstations","ServiceAccounts") {
+    $dn = "OU=$sub,$ouOT"
+    if (-not (Get-ADOrganizationalUnit -Identity $dn -ErrorAction SilentlyContinue)) {
+        New-ADOrganizationalUnit -Name $sub -Path $ouOT -ProtectedFromAccidentalDeletion $true
+        Write-Host "[+] OU created   : $sub"
+    } else { Write-Host "[=] OU exists    : $sub" }
+}
+
+# --- 2. Groups ---
+$groups = @(
+    @{ Name = "OT-Admins";      Desc = "OT network and server administrators" },
+    @{ Name = "OT-Engineers";   Desc = "SCADA / PLC engineering team" },
+    @{ Name = "OT-Maintenance"; Desc = "Field maintenance technicians" },
+    @{ Name = "OT-Operators";   Desc = "Control room operators" }
+)
+foreach ($g in $groups) {
+    if (-not (Get-ADGroup -Filter "SamAccountName -eq '$($g.Name)'" -ErrorAction SilentlyContinue)) {
+        New-ADGroup -Name $g.Name -SamAccountName $g.Name -GroupScope Global -GroupCategory Security `
+            -Path $groupsOU -Description $g.Desc
+        Write-Host "[+] Group created: $($g.Name)"
+    } else { Write-Host "[=] Group exists : $($g.Name)" }
+}
+
+# --- 3. Users ---
+$pw = ConvertTo-SecureString "TNB@2026!" -AsPlainText -Force
+$users = @(
+    @{ Sam = "aziz";            Display = "Aziz";               Desc = "IT Support";                           Group = "OT-Admins" },
+    @{ Sam = "ahmad.nisfu";     Display = "Ahmad Nisfu";        Desc = "Control Room Operator";                Group = "OT-Operators" },
+    @{ Sam = "aiman.rahman";    Display = "Aiman Rahman";       Desc = "Instrumentation and Control Engineer"; Group = "OT-Engineers" },
+    @{ Sam = "farid.zulkifli";  Display = "Farid Zulkifli";     Desc = "Maintenance Technician";               Group = "OT-Maintenance" },
+    @{ Sam = "lim.keying";      Display = "Lim Ke Ying";        Desc = "Control Room Operator";                Group = "OT-Operators" },
+    @{ Sam = "muthusamy.raman"; Display = "Muthusamy Raman";    Desc = "Shift Supervisor";                     Group = "OT-Operators" },
+    @{ Sam = "nurul.huda";      Display = "Nurul Huda";         Desc = "OT Network Administrator";             Group = "OT-Admins" },
+    @{ Sam = "nurul.huda.adm";  Display = "Nurul Huda (Admin)"; Desc = "OT Network Administrator (Admin)";     Group = "OT-Admins" },
+    @{ Sam = "siti.aisyah";     Display = "Siti Aisyah";        Desc = "SCADA Engineer";                       Group = "OT-Engineers" },
+    @{ Sam = "tan.jiawei";      Display = "Tan Jia Wei";        Desc = "PLC Programmer";                       Group = "OT-Engineers" },
+
+    @{ Sam = "hafiz.roslan";    Display = "Hafiz Roslan";       Desc = "SCADA System Administrator";           Group = "OT-Admins" },
+    @{ Sam = "daniel.wong";     Display = "Daniel Wong";        Desc = "OT Infrastructure Administrator";      Group = "OT-Admins" },
+    @{ Sam = "syafiq.hamdan";   Display = "Syafiq Hamdan";      Desc = "OT Network Administrator";             Group = "OT-Admins" },
+    @{ Sam = "arvind.kumar";    Display = "Arvind Kumar";       Desc = "Historian Database Administrator";     Group = "OT-Admins" },
+    @{ Sam = "amirul.hakim";    Display = "Amirul Hakim";       Desc = "OT Server Administrator";              Group = "OT-Admins" },
+
+    @{ Sam = "faizal.ismail";   Display = "Faizal Ismail";      Desc = "Power System Engineer";                Group = "OT-Engineers" },
+    @{ Sam = "aisyah.zainal";   Display = "Aisyah Zainal";      Desc = "Distribution Automation Engineer";     Group = "OT-Engineers" },
+    @{ Sam = "chen.weiming";    Display = "Chen Wei Ming";      Desc = "Substation Automation Engineer";       Group = "OT-Engineers" },
+    @{ Sam = "razif.ahmad";     Display = "Razif Ahmad";        Desc = "Protection and Control Engineer";      Group = "OT-Engineers" },
+    @{ Sam = "kavitha.rajan";   Display = "Kavitha Rajan";      Desc = "Energy Management System Engineer";    Group = "OT-Engineers" },
+    @{ Sam = "hakimi.yusof";    Display = "Hakimi Yusof";       Desc = "RTU and Telemetry Engineer";           Group = "OT-Engineers" },
+    @{ Sam = "farah.nabilah";   Display = "Farah Nabilah";      Desc = "Smart Grid Engineer";                  Group = "OT-Engineers" },
+    @{ Sam = "ong.junhao";      Display = "Ong Jun Hao";        Desc = "Electrical Protection Engineer";       Group = "OT-Engineers" },
+    @{ Sam = "ikhwan.azman";    Display = "Ikhwan Azman";       Desc = "Grid Telecommunications Engineer";     Group = "OT-Engineers" },
+    @{ Sam = "suresh.nair";     Display = "Suresh Nair";        Desc = "SCADA Integration Engineer";           Group = "OT-Engineers" },
+
+    @{ Sam = "zulhilmi.saad";   Display = "Zulhilmi Saad";      Desc = "132kV Substation Technician";          Group = "OT-Maintenance" },
+    @{ Sam = "khairul.anwar";   Display = "Khairul Anwar";      Desc = "Transformer Maintenance Technician";   Group = "OT-Maintenance" },
+    @{ Sam = "ravi.chandran";   Display = "Ravi Chandran";      Desc = "Switchgear Maintenance Technician";    Group = "OT-Maintenance" },
+    @{ Sam = "azlan.musa";      Display = "Azlan Musa";         Desc = "Transmission Line Technician";         Group = "OT-Maintenance" },
+    @{ Sam = "lee.kaiwen";      Display = "Lee Kai Wen";        Desc = "Protection Relay Technician";          Group = "OT-Maintenance" },
+    @{ Sam = "shahrul.nizam";   Display = "Shahrul Nizam";      Desc = "RTU Field Technician";                 Group = "OT-Maintenance" },
+    @{ Sam = "fauzi.idris";     Display = "Fauzi Idris";        Desc = "33kV Distribution Technician";         Group = "OT-Maintenance" },
+
+    @{ Sam = "nadia.rahim";     Display = "Nadia Rahim";        Desc = "Regional Control Centre Operator";     Group = "OT-Operators" },
+    @{ Sam = "firdaus.hassan";  Display = "Firdaus Hassan";     Desc = "Grid Control Room Operator";           Group = "OT-Operators" },
+    @{ Sam = "wong.meiling";    Display = "Wong Mei Ling";      Desc = "Distribution Control Operator";        Group = "OT-Operators" },
+    @{ Sam = "azrul.kamal";     Display = "Azrul Kamal";        Desc = "SCADA Operator";                       Group = "OT-Operators" },
+    @{ Sam = "priya.devi";      Display = "Priya Devi";         Desc = "Load Dispatch Operator";               Group = "OT-Operators" },
+    @{ Sam = "nabil.rosli";     Display = "Nabil Rosli";        Desc = "Outage Management System Operator";    Group = "OT-Operators" },
+    @{ Sam = "haziq.ismail";    Display = "Haziq Ismail";       Desc = "Substation Switching Operator";        Group = "OT-Operators" },
+    @{ Sam = "izzati.hamzah";   Display = "Izzati Hamzah";      Desc = "Control Centre Shift Supervisor";      Group = "OT-Operators" }
+)
+
+foreach ($u in $users) {
+    $upn  = "$($u.Sam)@$DomainDNS"
+    $mail = "$($u.Sam)@tnb.com.my"
+
+    # cari user merata dalam domain (termasuk OU lama)
+    $existing = Get-ADUser -Filter "SamAccountName -eq '$($u.Sam)'" -ErrorAction SilentlyContinue
+
+    if (-not $existing) {
+        New-ADUser -Name $u.Display -DisplayName $u.Display -SamAccountName $u.Sam `
+            -UserPrincipalName $upn -EmailAddress $mail `
+            -Path $usersOU -Description $u.Desc `
+            -AccountPassword $pw -Enabled $true -PasswordNeverExpires $true
+        Write-Host "[+] User created : $($u.Display)"
+    } else {
+        # update in-place sahaja — TAK Move-ADObject
+        Set-ADUser $existing -DisplayName $u.Display -Description $u.Desc -UserPrincipalName $upn -EmailAddress $mail
+        Write-Host "[=] User updated : $($u.Display)  (kekal di OU asal)"
+    }
+
+    Add-ADGroupMember -Identity $u.Group -Members $u.Sam -ErrorAction SilentlyContinue
+}
